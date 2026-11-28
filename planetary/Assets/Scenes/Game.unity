@@ -1160,7 +1160,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GravityBody
   SurfaceGravity: 19.62
   SurfaceRadius: 2439700
-  SOIRadius: 2439700
+  SOIRadius: 924000000
 --- !u!1 &453009987
 GameObject:
   m_ObjectHideFlags: 0
@@ -1276,7 +1276,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GravityBody
   SurfaceGravity: 19.62
   SurfaceRadius: 1000
-  SOIRadius: 2000
+  SOIRadius: 3000
 --- !u!114 &455182135
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1577,7 +1577,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GravityBody
   SurfaceGravity: 19.62
   SurfaceRadius: 605180000
-  SOIRadius: 6051800
+  SOIRadius: 924000000
 --- !u!4 &759558437
 Transform:
   m_ObjectHideFlags: 0
@@ -1822,7 +1822,7 @@ MonoBehaviour:
   PermanentFuelBurnRate: 2
   JetBoostAccel: 18
   MaxJetFuel: 100
-  JetFuel: 100
+  JetFuel: 10000
   JetFuelBurnRate: 35
   JetFuelAirRegenRate: 6
   JetFuelGroundRegenRate: 90
