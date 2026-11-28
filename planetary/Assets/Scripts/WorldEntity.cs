@@ -11,8 +11,20 @@ public class WorldEntity : MonoBehaviour
     [Tooltip("Check this for stars, planets, moons, and 64-bit orbital bodies whose WorldPosition is driven by double math rather than Unity's Transform/Rigidbody.")]
     public bool IsCelestialBody = false;
 
-    [Tooltip("Celestial bodies beyond this distance keep Transform.position parked at (0,0,0) to avoid 32-bit float warnings and PhysX broadphase issues.")]
+    [Tooltip("Celestial bodies whose surface is beyond this distance keep Transform.position parked at (0,0,0) to avoid 32-bit float warnings and PhysX broadphase issues.")]
     public double LocalTransformRange = 100000.0;
+
+    private GravityBody gravityBody;
+
+    /// <summary>
+    /// Surface radius in meters from the attached GravityBody, or 0 for small non-celestial entities.
+    /// </summary>
+    public double SurfaceRadius => gravityBody != null ? gravityBody.SurfaceRadius : 0.0;
+
+    void Awake()
+    {
+        gravityBody = GetComponent<GravityBody>();
+    }
 
     void OnEnable() => ActiveEntities.Add(this);
     void OnDisable() => ActiveEntities.Remove(this);
@@ -44,8 +56,9 @@ public class WorldEntity : MonoBehaviour
     public void ApplyToTransform(Vector3d newOrigin)
     {
         Vector3d rel = WorldPosition - newOrigin;
+        double surfaceAltitude = System.Math.Max(0.0, rel.Magnitude - SurfaceRadius);
 
-        if (IsCelestialBody && rel.Magnitude > LocalTransformRange)
+        if (IsCelestialBody && surfaceAltitude > LocalTransformRange)
         {
             transform.position = Vector3.zero;
             return;

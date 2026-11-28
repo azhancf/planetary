@@ -11,7 +11,7 @@ public class GravityBody : MonoBehaviour
     [Tooltip("Gravitational acceleration at SurfaceRadius in m/s² (e.g., 9.81 for Earth, 0.0005 for a comet).")]
     public double SurfaceGravity = 9.81;
 
-    [Tooltip("Reference radius in meters where SurfaceGravity applies.")]
+    [Tooltip("Authoritative radius of the body in meters (used for gravity, local transform range, and scaled-space proxies).")]
     public double SurfaceRadius = 6371000.0;
 
     [Tooltip("Sphere of Influence radius in meters. Gravity only applies inside this distance.")]
