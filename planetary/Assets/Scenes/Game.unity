@@ -155,7 +155,7 @@ MonoBehaviour:
   ScaleFactor: 100000
   RealRadiusMeters: 1000
   LocalRenderDistance: 40000
-  ProxyCutoffDistance: 15000
+  ProxyCutoffDistance: 39900
 --- !u!23 &312125700
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -430,6 +430,8 @@ MonoBehaviour:
     x: 0
     y: 0
     z: 0
+  IsCelestialBody: 0
+  LocalTransformRange: 100000
 --- !u!65 &373078850
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -602,6 +604,8 @@ MonoBehaviour:
     x: 0
     y: 0
     z: 0
+  IsCelestialBody: 0
+  LocalTransformRange: 100000
 --- !u!65 &400391213
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -842,6 +846,8 @@ MonoBehaviour:
     x: 0
     y: 0
     z: 0
+  IsCelestialBody: 0
+  LocalTransformRange: 100000
 --- !u!54 &403902915
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -1072,6 +1078,8 @@ MonoBehaviour:
     x: 0
     y: 0
     z: 0
+  IsCelestialBody: 0
+  LocalTransformRange: 100000
 --- !u!23 &455182137
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1203,6 +1211,7 @@ GameObject:
   m_Component:
   - component: {fileID: 692257719}
   - component: {fileID: 692257718}
+  - component: {fileID: 692257720}
   m_Layer: 0
   m_Name: Manager
   m_TagString: Untagged
@@ -1239,6 +1248,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &692257720
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 692257717}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b485a5c4bd1ec5141a04b1dda160fbc3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SimulationClock
 --- !u!1 &759558430
 GameObject:
   m_ObjectHideFlags: 0
@@ -1275,6 +1296,8 @@ MonoBehaviour:
     x: 0
     y: 0
     z: 0
+  IsCelestialBody: 0
+  LocalTransformRange: 100000
 --- !u!54 &759558432
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -1538,6 +1561,8 @@ MonoBehaviour:
     x: 0
     y: 0
     z: 0
+  IsCelestialBody: 0
+  LocalTransformRange: 100000
 --- !u!114 &908252740
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1679,6 +1704,8 @@ MonoBehaviour:
     x: 0
     y: 0
     z: 0
+  IsCelestialBody: 0
+  LocalTransformRange: 100000
 --- !u!65 &940202519
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1836,6 +1863,8 @@ MonoBehaviour:
     x: 0
     y: 0
     z: 0
+  IsCelestialBody: 0
+  LocalTransformRange: 100000
 --- !u!65 &943349377
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -2009,6 +2038,8 @@ MonoBehaviour:
     x: 0
     y: 0
     z: 0
+  IsCelestialBody: 0
+  LocalTransformRange: 100000
 --- !u!65 &972243672
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -2166,6 +2197,8 @@ MonoBehaviour:
     x: 0
     y: 0
     z: 0
+  IsCelestialBody: 0
+  LocalTransformRange: 100000
 --- !u!65 &1018038399
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -5084,6 +5117,8 @@ MonoBehaviour:
     x: 0
     y: 0
     z: 0
+  IsCelestialBody: 0
+  LocalTransformRange: 100000
 --- !u!65 &1721515790
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -5257,6 +5292,8 @@ MonoBehaviour:
     x: 0
     y: 0
     z: 0
+  IsCelestialBody: 0
+  LocalTransformRange: 100000
 --- !u!65 &1741084546
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -5480,6 +5517,8 @@ MonoBehaviour:
     x: 0
     y: 0
     z: 0
+  IsCelestialBody: 0
+  LocalTransformRange: 100000
 --- !u!54 &1804914642
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -5674,6 +5713,8 @@ MonoBehaviour:
     x: 0
     y: 0
     z: 0
+  IsCelestialBody: 0
+  LocalTransformRange: 100000
 --- !u!65 &1912920675
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -5847,6 +5888,8 @@ MonoBehaviour:
     x: 0
     y: 0
     z: 0
+  IsCelestialBody: 0
+  LocalTransformRange: 100000
 --- !u!65 &1952894002
 BoxCollider:
   m_ObjectHideFlags: 0
