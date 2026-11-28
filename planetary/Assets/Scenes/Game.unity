@@ -1291,9 +1291,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WorldEntity
   WorldPosition:
     x: 0
-    y: 0
+    y: -1000
     z: 0
-  IsCelestialBody: 0
+  IsCelestialBody: 1
   LocalTransformRange: 100000
 --- !u!23 &455182137
 MeshRenderer:
@@ -1772,7 +1772,7 @@ Transform:
   m_GameObject: {fileID: 908252734}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 20, z: 0}
+  m_LocalPosition: {x: 0, y: 1.08, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -1815,7 +1815,7 @@ MonoBehaviour:
   GroundAcceleration: 45
   MaxWalkableSlope: 50
   JumpSpeed: 6.5
-  ThrusterLateralAccel: 20
+  ThrusterLateralAccel: 10
   ThrusterVerticalAccel: 10
   MaxPermanentFuel: 500
   PermanentFuel: 500
@@ -3097,7 +3097,7 @@ MonoBehaviour:
   ScreenPosition: {x: 165, y: 245}
   HudScale: 1
   TextColor: {r: 0.75, g: 0.96, b: 0.93, a: 0.92}
-  EarthGravity: 9.81
+  EarthGravity: 19.62
 --- !u!114 &1428697633
 MonoBehaviour:
   m_ObjectHideFlags: 0

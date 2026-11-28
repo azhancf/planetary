@@ -13,6 +13,17 @@ public class FloatingOrigin : MonoBehaviour
     public Transform ReferenceObject;
     public float Threshold = 2000f;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticOrigin()
+    {
+        OriginPosition = Vector3d.zero;
+    }
+
+    void Awake()
+    {
+        OriginPosition = Vector3d.zero;
+    }
+
     void FixedUpdate()
     {
         if (ReferenceObject == null) return;
