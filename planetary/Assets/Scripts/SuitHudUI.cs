@@ -29,15 +29,14 @@ public class SuitHudUI : MonoBehaviour
     public float PlaceholderO2Normalized = 0.88f;
 
     // Arc geometry in standard polar degrees (0 = Right, 90 = Up, 180 = Left, 270 = Down)
-    // Start is bottom (0), End is top (full) so bars drain from the top down
     private const float O2StartDeg = 186f;
-    private const float O2EndDeg = 104f;       // Sweeps clockwise (-82 deg)
+    private const float O2EndDeg = 104f;
 
     private const float FuelStartDeg = 262f;
-    private const float FuelEndDeg = 366f;     // Sweeps counter-clockwise (+104 deg)
+    private const float FuelEndDeg = 366f;
 
     private const float JetStartDeg = 266f;
-    private const float JetEndDeg = 366f;      // Sweeps counter-clockwise (+100 deg)
+    private const float JetEndDeg = 366f;
 
     // Radii in reference pixels
     private const float InnerArcInnerR = 76f;
@@ -47,6 +46,8 @@ public class SuitHudUI : MonoBehaviour
     private const float GuideRingR = 104f;
 
     private RectTransform hudRoot;
+    private GameObject jetGroup;
+
     private Image o2FillImg;
     private Image fuelFillImg;
     private Image jetFillImg;
@@ -70,7 +71,7 @@ public class SuitHudUI : MonoBehaviour
         if (hudRoot == null)
             return;
 
-        // 1. O2 Placeholder (drains from top 50 down toward 00)
+        // 1. O2 Placeholder
         float o2Norm = Mathf.Clamp01(PlaceholderO2Normalized);
         float o2Span = Mathf.Abs(O2EndDeg - O2StartDeg);
         o2FillImg.fillAmount = o2Norm * (o2Span / 360f);
@@ -80,7 +81,7 @@ public class SuitHudUI : MonoBehaviour
         if (Player == null)
             return;
 
-        // 2. Inside Green Bar: Permanent Fuel (drains from top 5 down toward 0)
+        // 2. Inside Green Bar: Permanent Fuel
         float fuelNorm = Player.MaxPermanentFuel > 0f
             ? Mathf.Clamp01(Player.PermanentFuel / Player.MaxPermanentFuel)
             : 0f;
@@ -89,17 +90,24 @@ public class SuitHudUI : MonoBehaviour
         float fuelTipDeg = Mathf.Lerp(FuelStartDeg, FuelEndDeg, fuelNorm);
         fuelPointerPivot.localRotation = Quaternion.Euler(0f, 0f, fuelTipDeg);
 
-        // 3. Outside Green Bar: Jet Power (drains from top 100% down toward 0)
-        float jetNorm = Player.MaxJetFuel > 0f
-            ? Mathf.Clamp01(Player.JetFuel / Player.MaxJetFuel)
-            : 0f;
-        float jetSpan = Mathf.Abs(JetEndDeg - JetStartDeg);
-        jetFillImg.fillAmount = jetNorm * (jetSpan / 360f);
-        float jetTipDeg = Mathf.Lerp(JetStartDeg, JetEndDeg, jetNorm);
-        jetPointerPivot.localRotation = Quaternion.Euler(0f, 0f, jetTipDeg);
+        // 3. Outside Green Bar: Jet Power (hidden in outer space, visible inside a planet's SOI)
+        bool showJet = !Player.IsInOuterSpace;
+        if (jetGroup != null && jetGroup.activeSelf != showJet)
+            jetGroup.SetActive(showJet);
 
-        if (jetPercentText != null)
-            jetPercentText.text = $"{(jetNorm * 100f):0.0} %";
+        if (showJet)
+        {
+            float jetNorm = Player.MaxJetFuel > 0f
+                ? Mathf.Clamp01(Player.JetFuel / Player.MaxJetFuel)
+                : 0f;
+            float jetSpan = Mathf.Abs(JetEndDeg - JetStartDeg);
+            jetFillImg.fillAmount = jetNorm * (jetSpan / 360f);
+            float jetTipDeg = Mathf.Lerp(JetStartDeg, JetEndDeg, jetNorm);
+            jetPointerPivot.localRotation = Quaternion.Euler(0f, 0f, jetTipDeg);
+
+            if (jetPercentText != null)
+                jetPercentText.text = $"{(jetNorm * 100f):0.0} %";
+        }
     }
 
     private void BuildHud()
@@ -130,40 +138,45 @@ public class SuitHudUI : MonoBehaviour
         hudRoot.localRotation = Quaternion.Euler(0f, 0f, VisorTiltDegrees);
 
         // 1. Thin connecting circular guide arcs
-        CreateStaticArc("TopGuideArc", GuideRingR - 1.5f, GuideRingR + 1.5f, 100f, 10f,
+        CreateStaticArc(hudRoot, "TopGuideArc", GuideRingR - 1.5f, GuideRingR + 1.5f, 100f, 10f,
             new Color(FrameAndTextColor.r, FrameAndTextColor.g, FrameAndTextColor.b, 0.35f));
-        CreateStaticArc("BottomGuideArc", GuideRingR - 1.5f, GuideRingR + 1.5f, 190f, 258f,
+        CreateStaticArc(hudRoot, "BottomGuideArc", GuideRingR - 1.5f, GuideRingR + 1.5f, 190f, 258f,
             new Color(FrameAndTextColor.r, FrameAndTextColor.g, FrameAndTextColor.b, 0.35f));
 
         // 2. O2 Arc (Top-Left, bottom 00 to top 50)
-        CreateStaticArc("O2_Track", InnerArcInnerR, InnerArcOuterR, O2StartDeg, O2EndDeg, TrackBackgroundColor);
-        CreateArcOutline("O2_Border", InnerArcInnerR, InnerArcOuterR, O2StartDeg, O2EndDeg, FrameAndTextColor);
-        o2FillImg = CreateRadialFillArc("O2_Fill", InnerArcInnerR + 2f, InnerArcOuterR - 2f, O2StartDeg, O2EndDeg, true, O2FillColor);
-        o2PointerPivot = CreateChevronPointer("O2_Pointer", InnerArcInnerR - 10f, true);
-        CreateTickMarks("O2_Ticks", InnerArcOuterR + 3f, O2StartDeg, O2EndDeg, 5, new[] { "00", "10", "20", "30", "40", "50" }, 22f);
-        CreateLabel("O2_Label", "O<size=14>2</size>", new Vector2(-84f, -34f), 20f, TextAlignmentOptions.Center);
+        CreateStaticArc(hudRoot, "O2_Track", InnerArcInnerR, InnerArcOuterR, O2StartDeg, O2EndDeg, TrackBackgroundColor);
+        CreateArcOutline(hudRoot, "O2_Border", InnerArcInnerR, InnerArcOuterR, O2StartDeg, O2EndDeg, FrameAndTextColor);
+        o2FillImg = CreateRadialFillArc(hudRoot, "O2_Fill", InnerArcInnerR + 2f, InnerArcOuterR - 2f, O2StartDeg, O2EndDeg, true, O2FillColor);
+        o2PointerPivot = CreateChevronPointer(hudRoot, "O2_Pointer", InnerArcInnerR - 10f, true);
+        CreateTickMarks(hudRoot, "O2_Ticks", InnerArcOuterR + 3f, O2StartDeg, O2EndDeg, 5, new[] { "00", "10", "20", "30", "40", "50" }, 22f);
+        CreateLabel(hudRoot, "O2_Label", "O<size=14>2</size>", new Vector2(-84f, -34f), 20f, TextAlignmentOptions.Center);
 
         // 3. Inside Green Bar: Permanent Fuel (Bottom-Right Inner, bottom 0 to top 5)
-        CreateStaticArc("Fuel_Track", InnerArcInnerR, InnerArcOuterR, FuelStartDeg, FuelEndDeg, TrackBackgroundColor);
-        CreateArcOutline("Fuel_Border", InnerArcInnerR, InnerArcOuterR, FuelStartDeg, FuelEndDeg, FrameAndTextColor);
-        fuelFillImg = CreateRadialFillArc("Fuel_Fill", InnerArcInnerR + 2f, InnerArcOuterR - 2f, FuelStartDeg, FuelEndDeg, false, FuelInnerColor);
-        fuelPointerPivot = CreateChevronPointer("Fuel_Pointer", InnerArcInnerR - 10f, true);
-        CreateTickMarks("Fuel_Ticks", InnerArcOuterR + 2f, FuelStartDeg, FuelEndDeg, 5, new[] { "0", "1", "2", "3", "4", "5" }, 13f);
-        CreateLabel("Fuel_Label", "FUEL", new Vector2(72f, 26f), 20f, TextAlignmentOptions.Center);
+        CreateStaticArc(hudRoot, "Fuel_Track", InnerArcInnerR, InnerArcOuterR, FuelStartDeg, FuelEndDeg, TrackBackgroundColor);
+        CreateArcOutline(hudRoot, "Fuel_Border", InnerArcInnerR, InnerArcOuterR, FuelStartDeg, FuelEndDeg, FrameAndTextColor);
+        fuelFillImg = CreateRadialFillArc(hudRoot, "Fuel_Fill", InnerArcInnerR + 2f, InnerArcOuterR - 2f, FuelStartDeg, FuelEndDeg, false, FuelInnerColor);
+        fuelPointerPivot = CreateChevronPointer(hudRoot, "Fuel_Pointer", InnerArcInnerR - 10f, true);
+        CreateTickMarks(hudRoot, "Fuel_Ticks", InnerArcOuterR + 2f, FuelStartDeg, FuelEndDeg, 5, new[] { "0", "1", "2", "3", "4", "5" }, 13f);
+        CreateLabel(hudRoot, "Fuel_Label", "FUEL", new Vector2(72f, 26f), 20f, TextAlignmentOptions.Center);
 
-        // 4. Outside Green Bar: Jet Power (Bottom-Right Outer, bottom 0 to top 100%)
-        CreateStaticArc("Jet_Track", JetArcInnerR, JetArcOuterR, JetStartDeg, JetEndDeg, TrackBackgroundColor);
-        CreateArcOutline("Jet_Border", JetArcInnerR, JetArcOuterR, JetStartDeg, JetEndDeg, FrameAndTextColor);
-        jetFillImg = CreateRadialFillArc("Jet_Fill", JetArcInnerR + 1.5f, JetArcOuterR - 1.5f, JetStartDeg, JetEndDeg, false, JetOuterColor);
-        jetPointerPivot = CreateChevronPointer("Jet_Pointer", JetArcOuterR + 11f, false);
+        // 4. Outside Green Bar Group: Jet Power (toggled off in outer space)
+        jetGroup = new GameObject("JetGroup", typeof(RectTransform));
+        jetGroup.transform.SetParent(hudRoot, false);
+        RectTransform jetGroupRt = jetGroup.GetComponent<RectTransform>();
+        jetGroupRt.sizeDelta = Vector2.zero;
+        jetGroupRt.anchoredPosition = Vector2.zero;
 
-        jetPercentText = CreateLabel("Jet_Percent", "100.0 %", new Vector2(182f, 12f), 17f, TextAlignmentOptions.Left);
+        CreateStaticArc(jetGroupRt, "Jet_Track", JetArcInnerR, JetArcOuterR, JetStartDeg, JetEndDeg, TrackBackgroundColor);
+        CreateArcOutline(jetGroupRt, "Jet_Border", JetArcInnerR, JetArcOuterR, JetStartDeg, JetEndDeg, FrameAndTextColor);
+        jetFillImg = CreateRadialFillArc(jetGroupRt, "Jet_Fill", JetArcInnerR + 1.5f, JetArcOuterR - 1.5f, JetStartDeg, JetEndDeg, false, JetOuterColor);
+        jetPointerPivot = CreateChevronPointer(jetGroupRt, "Jet_Pointer", JetArcOuterR + 11f, false);
+        jetPercentText = CreateLabel(jetGroupRt, "Jet_Percent", "100.0 %", new Vector2(182f, 12f), 17f, TextAlignmentOptions.Left);
 
         // 5. Center Astronaut Silhouette
         CreateAstronautSilhouette();
     }
 
-    private Image CreateRadialFillArc(string objName, float innerR, float outerR, float startDeg, float endDeg, bool clockwise, Color color)
+    private Image CreateRadialFillArc(Transform parent, string objName, float innerR, float outerR, float startDeg, float endDeg, bool clockwise, Color color)
     {
         float spanDeg = Mathf.Abs(endDeg - startDeg);
         float spriteStart = clockwise ? (90f - spanDeg) : 90f;
@@ -171,7 +184,7 @@ public class SuitHudUI : MonoBehaviour
 
         Sprite arcSprite = GenerateArcSprite(256, innerR, outerR, spriteStart, spriteEnd, 132f);
         GameObject go = new GameObject(objName, typeof(RectTransform), typeof(Image));
-        go.transform.SetParent(hudRoot, false);
+        go.transform.SetParent(parent, false);
 
         RectTransform rt = go.GetComponent<RectTransform>();
         rt.sizeDelta = new Vector2(264f, 264f);
@@ -191,11 +204,11 @@ public class SuitHudUI : MonoBehaviour
         return img;
     }
 
-    private void CreateStaticArc(string objName, float innerR, float outerR, float startDeg, float endDeg, Color color)
+    private void CreateStaticArc(Transform parent, string objName, float innerR, float outerR, float startDeg, float endDeg, Color color)
     {
         Sprite arcSprite = GenerateArcSprite(256, innerR, outerR, startDeg, endDeg, 132f);
         GameObject go = new GameObject(objName, typeof(RectTransform), typeof(Image));
-        go.transform.SetParent(hudRoot, false);
+        go.transform.SetParent(parent, false);
 
         RectTransform rt = go.GetComponent<RectTransform>();
         rt.sizeDelta = new Vector2(264f, 264f);
@@ -207,18 +220,18 @@ public class SuitHudUI : MonoBehaviour
         img.raycastTarget = false;
     }
 
-    private void CreateArcOutline(string objName, float innerR, float outerR, float startDeg, float endDeg, Color color)
+    private void CreateArcOutline(Transform parent, string objName, float innerR, float outerR, float startDeg, float endDeg, Color color)
     {
-        CreateStaticArc(objName + "_In", innerR, innerR + 1.5f, startDeg, endDeg, color);
-        CreateStaticArc(objName + "_Out", outerR - 1.5f, outerR, startDeg, endDeg, color);
-        CreateStaticArc(objName + "_CapA", innerR, outerR, startDeg - 0.8f, startDeg + 0.8f, color);
-        CreateStaticArc(objName + "_CapB", innerR, outerR, endDeg - 0.8f, endDeg + 0.8f, color);
+        CreateStaticArc(parent, objName + "_In", innerR, innerR + 1.5f, startDeg, endDeg, color);
+        CreateStaticArc(parent, objName + "_Out", outerR - 1.5f, outerR, startDeg, endDeg, color);
+        CreateStaticArc(parent, objName + "_CapA", innerR, outerR, startDeg - 0.8f, startDeg + 0.8f, color);
+        CreateStaticArc(parent, objName + "_CapB", innerR, outerR, endDeg - 0.8f, endDeg + 0.8f, color);
     }
 
-    private RectTransform CreateChevronPointer(string objName, float radiusFromCenter, bool pointOutward)
+    private RectTransform CreateChevronPointer(Transform parent, string objName, float radiusFromCenter, bool pointOutward)
     {
         GameObject pivotGo = new GameObject(objName + "_Pivot", typeof(RectTransform));
-        pivotGo.transform.SetParent(hudRoot, false);
+        pivotGo.transform.SetParent(parent, false);
         RectTransform pivotRt = pivotGo.GetComponent<RectTransform>();
         pivotRt.sizeDelta = Vector2.zero;
         pivotRt.anchoredPosition = Vector2.zero;
@@ -238,10 +251,10 @@ public class SuitHudUI : MonoBehaviour
         return pivotRt;
     }
 
-    private void CreateTickMarks(string objName, float baseRadius, float startDeg, float endDeg, int majorDivisions, string[] labels, float labelOffset)
+    private void CreateTickMarks(Transform parent, string objName, float baseRadius, float startDeg, float endDeg, int majorDivisions, string[] labels, float labelOffset)
     {
         GameObject group = new GameObject(objName, typeof(RectTransform));
-        group.transform.SetParent(hudRoot, false);
+        group.transform.SetParent(parent, false);
 
         int totalSubTicks = majorDivisions * 4;
         for (int i = 0; i <= totalSubTicks; i++)
@@ -273,7 +286,7 @@ public class SuitHudUI : MonoBehaviour
                 {
                     float rText = baseRadius + labelOffset;
                     Vector2 pos = new Vector2(Mathf.Cos(rad) * rText, Mathf.Sin(rad) * rText);
-                    TextMeshProUGUI tmp = CreateLabel($"TickLabel_{majorIdx}", labels[majorIdx], pos, 11f, TextAlignmentOptions.Center);
+                    TextMeshProUGUI tmp = CreateLabel(group.transform, $"TickLabel_{majorIdx}", labels[majorIdx], pos, 11f, TextAlignmentOptions.Center);
                     tmp.color = new Color(FrameAndTextColor.r, FrameAndTextColor.g, FrameAndTextColor.b, 0.75f);
                     tmp.rectTransform.localRotation = Quaternion.Euler(0f, 0f, deg - 90f);
                 }
@@ -281,10 +294,10 @@ public class SuitHudUI : MonoBehaviour
         }
     }
 
-    private TextMeshProUGUI CreateLabel(string objName, string content, Vector2 anchoredPos, float fontSize, TextAlignmentOptions alignment)
+    private TextMeshProUGUI CreateLabel(Transform parent, string objName, string content, Vector2 anchoredPos, float fontSize, TextAlignmentOptions alignment)
     {
         GameObject go = new GameObject(objName, typeof(RectTransform), typeof(TextMeshProUGUI));
-        go.transform.SetParent(hudRoot, false);
+        go.transform.SetParent(parent, false);
 
         RectTransform rt = go.GetComponent<RectTransform>();
         rt.sizeDelta = new Vector2(110f, 30f);

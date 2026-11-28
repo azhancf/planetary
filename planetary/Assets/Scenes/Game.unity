@@ -2985,8 +2985,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuitHudUI
   Player: {fileID: 908252740}
-  TopLeftOffset: {x: 185, y: -175}
-  HudScale: 1
+  TopLeftOffset: {x: 300, y: -300}
+  HudScale: 1.2
   VisorTiltDegrees: 0
   O2FillColor: {r: 0.28, g: 0.92, b: 0.96, a: 0.95}
   FuelInnerColor: {r: 0.22, g: 0.88, b: 0.42, a: 0.95}

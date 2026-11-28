@@ -33,7 +33,7 @@ public class PlayerMovement : MonoBehaviour
     public float JetFuel = 100f;
     [Tooltip("Jetfuel units burned per second while holding Space + Shift in midair.")]
     public float JetFuelBurnRate = 35f;
-    [Tooltip("Slow jetfuel recovery per second while airborne inside a gravity SOI.")]
+    [Tooltip("Slow jetfuel recovery per second while airborne.")]
     public float JetFuelAirRegenRate = 6f;
     [Tooltip("Fast jetfuel recovery per second while standing on the ground.")]
     public float JetFuelGroundRegenRate = 45f;
@@ -53,6 +53,7 @@ public class PlayerMovement : MonoBehaviour
     private float cameraPitch;
     private float jumpGraceTimer;
     private bool jumpQueued;
+    private bool wasInOuterSpace;
 
     void Awake()
     {
@@ -94,16 +95,32 @@ public class PlayerMovement : MonoBehaviour
 
         IsInOuterSpace = CurrentSOI == null;
 
+        // Seamless SOI exit: transfer local cameraPitch into 6DOF body rotation so the view doesn't snap
+        if (IsInOuterSpace && !wasInOuterSpace)
+        {
+            if (Mathf.Abs(cameraPitch) > 0.001f)
+            {
+                Quaternion pitchRot = Quaternion.Euler(cameraPitch, 0f, 0f);
+                Quaternion newRot = transform.rotation * pitchRot;
+                transform.rotation = newRot;
+                rb.rotation = newRot;
+                cameraPitch = 0f;
+                if (CameraPivot != null)
+                    CameraPivot.localRotation = Quaternion.identity;
+            }
+        }
+        wasInOuterSpace = IsInOuterSpace;
+
         rb.AddForce(gravity, ForceMode.Acceleration);
 
-        // 2. Align upright to gravity when inside an SOI
+        // 2. Align upright to gravity when inside an SOI while preserving world-space look direction
         if (!IsInOuterSpace && gravity.sqrMagnitude > 0.0001f)
             AlignToGravity(gravity);
 
         // 3. Ground detection
         CheckGround();
 
-        // 4. Jetfuel regeneration (disabled in outer space)
+        // 4. Jetfuel regeneration
         UpdateJetFuelRegen();
 
         // 5. Movement & thrusters
@@ -114,11 +131,32 @@ public class PlayerMovement : MonoBehaviour
 
     private void AlignToGravity(Vector3 gravity)
     {
+        Vector3 worldLookDir = CameraPivot != null ? CameraPivot.forward : transform.forward;
+
         Vector3 targetUp = -gravity.normalized;
         Quaternion alignDelta = Quaternion.FromToRotation(transform.up, targetUp);
-        Quaternion targetRot = alignDelta * rb.rotation;
+        Quaternion targetRot = alignDelta * transform.rotation;
+        Quaternion steppedRot = Quaternion.Slerp(transform.rotation, targetRot, GravityAlignSpeed * Time.fixedDeltaTime);
 
-        rb.MoveRotation(Quaternion.Slerp(rb.rotation, targetRot, GravityAlignSpeed * Time.fixedDeltaTime));
+        Vector3 newUp = steppedRot * Vector3.up;
+
+        // Keep horizontal yaw aligned with the player's current world gaze and compensate pitch on CameraPivot
+        Vector3 flatForward = Vector3.ProjectOnPlane(worldLookDir, newUp);
+        if (flatForward.sqrMagnitude < 0.0001f)
+            flatForward = Vector3.ProjectOnPlane(steppedRot * Vector3.forward, newUp);
+        if (flatForward.sqrMagnitude < 0.0001f)
+            flatForward = Vector3.ProjectOnPlane(steppedRot * Vector3.up, newUp);
+        flatForward.Normalize();
+
+        Quaternion finalRot = Quaternion.LookRotation(flatForward, newUp);
+        rb.MoveRotation(finalRot);
+
+        if (CameraPivot != null)
+        {
+            float sinPitch = Mathf.Clamp(-Vector3.Dot(worldLookDir.normalized, newUp), -0.9999f, 0.9999f);
+            cameraPitch = Mathf.Clamp(Mathf.Asin(sinPitch) * Mathf.Rad2Deg, -89.5f, 89.5f);
+            CameraPivot.localRotation = Quaternion.Euler(cameraPitch, 0f, 0f);
+        }
     }
 
     private void CheckGround()
@@ -130,7 +168,6 @@ public class PlayerMovement : MonoBehaviour
             return;
         }
 
-        // Start from the capsule's actual world-space center so any Collider Center offset works
         Vector3 worldCenter = transform.TransformPoint(capsule.center);
         float radius = capsule.radius * 0.9f;
         float halfHeight = Mathf.Max(capsule.height * 0.5f, capsule.radius);
@@ -152,11 +189,8 @@ public class PlayerMovement : MonoBehaviour
 
     private void UpdateJetFuelRegen()
     {
-        if (IsInOuterSpace)
-            return;
-
-        // Pause regeneration while actively firing the midair jet boost
-        if (!IsGrounded && ReadSpaceHeld() && ReadShiftHeld() && JetFuel > 0f)
+        // Pause regeneration while actively firing the midair jet boost inside an SOI
+        if (!IsInOuterSpace && !IsGrounded && ReadSpaceHeld() && ReadShiftHeld() && JetFuel > 0f)
             return;
 
         float regenRate = IsGrounded ? JetFuelGroundRegenRate : JetFuelAirRegenRate;
@@ -172,7 +206,6 @@ public class PlayerMovement : MonoBehaviour
 
         if (IsGrounded)
         {
-            // Grounded movement: zero permanent fuel spent on WASD, Shift, or Ctrl
             Vector3 desiredDir = (transform.right * moveXZ.x) + (transform.forward * moveXZ.y);
             Vector3 slopeDir = Vector3.ProjectOnPlane(desiredDir, groundNormal).normalized * desiredDir.magnitude;
             Vector3 targetVel = slopeDir * WalkSpeed;
@@ -194,7 +227,6 @@ public class PlayerMovement : MonoBehaviour
         }
         else
         {
-            // Midair or Outer Space: WASD + Shift (up) + Ctrl (down) burn Permanent Fuel
             float verticalInput = (shiftHeld ? 1f : 0f) - (ctrlHeld ? 1f : 0f);
             Vector3 rawInput = new Vector3(moveXZ.x, verticalInput, moveXZ.y);
             float inputMag = Mathf.Clamp01(rawInput.magnitude);
@@ -210,7 +242,6 @@ public class PlayerMovement : MonoBehaviour
                 PermanentFuel = Mathf.Max(0f, PermanentFuel - (PermanentFuelBurnRate * inputMag * Time.fixedDeltaTime));
             }
 
-            // Midair extra vertical acceleration while holding Space + Shift (uses Jetfuel; disabled in outer space)
             if (!IsInOuterSpace && spaceHeld && shiftHeld && JetFuel > 0f)
             {
                 rb.AddForce(transform.up * JetBoostAccel, ForceMode.Acceleration);
@@ -230,10 +261,10 @@ public class PlayerMovement : MonoBehaviour
 
             transform.localRotation = transform.localRotation * yawRot * pitchRot;
 
-            if (CameraPivot != null && Mathf.Abs(cameraPitch) > 0.01f)
+            if (CameraPivot != null && Mathf.Abs(cameraPitch) > 0.001f)
             {
-                cameraPitch = Mathf.Lerp(cameraPitch, 0f, 10f * Time.deltaTime);
-                CameraPivot.localRotation = Quaternion.Euler(cameraPitch, 0f, 0f);
+                cameraPitch = 0f;
+                CameraPivot.localRotation = Quaternion.identity;
             }
         }
         else
@@ -242,7 +273,7 @@ public class PlayerMovement : MonoBehaviour
 
             if (CameraPivot != null)
             {
-                cameraPitch = Mathf.Clamp(cameraPitch - look.y * LookSensitivity, -90f, 90f);
+                cameraPitch = Mathf.Clamp(cameraPitch - look.y * LookSensitivity, -89.5f, 89.5f);
                 CameraPivot.localRotation = Quaternion.Euler(cameraPitch, 0f, 0f);
             }
         }
