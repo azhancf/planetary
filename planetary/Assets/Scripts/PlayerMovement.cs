@@ -46,6 +46,8 @@ public class PlayerMovement : MonoBehaviour
     public GravityBody CurrentSOI { get; private set; }
     public bool IsGrounded { get; private set; }
     public bool IsInOuterSpace { get; private set; }
+    public Vector3 CurrentGravity { get; private set; }
+    public bool IsJetBoosting { get; private set; }
 
     private Rigidbody rb;
     private CapsuleCollider capsule;
@@ -54,6 +56,7 @@ public class PlayerMovement : MonoBehaviour
     private float jumpGraceTimer;
     private bool jumpQueued;
     private bool wasInOuterSpace;
+    private bool jetBoostDepleted;
 
     void Awake()
     {
@@ -93,6 +96,7 @@ public class PlayerMovement : MonoBehaviour
             ? CurrentSOI.GetGravityAcceleration(currentWorldPos)
             : Vector3.zero;
 
+        CurrentGravity = gravity;
         IsInOuterSpace = CurrentSOI == null;
 
         // Seamless SOI exit: transfer local cameraPitch into 6DOF body rotation so the view doesn't snap
@@ -120,11 +124,11 @@ public class PlayerMovement : MonoBehaviour
         // 3. Ground detection
         CheckGround();
 
-        // 4. Jetfuel regeneration
-        UpdateJetFuelRegen();
-
-        // 5. Movement & thrusters
+        // 4. Movement & thrusters (run before regeneration so emptying the tank stops boost immediately)
         HandleMovement();
+
+        // 5. Jetfuel regeneration
+        UpdateJetFuelRegen();
 
         jumpQueued = false;
     }
@@ -140,7 +144,6 @@ public class PlayerMovement : MonoBehaviour
 
         Vector3 newUp = steppedRot * Vector3.up;
 
-        // Keep horizontal yaw aligned with the player's current world gaze and compensate pitch on CameraPivot
         Vector3 flatForward = Vector3.ProjectOnPlane(worldLookDir, newUp);
         if (flatForward.sqrMagnitude < 0.0001f)
             flatForward = Vector3.ProjectOnPlane(steppedRot * Vector3.forward, newUp);
@@ -189,8 +192,8 @@ public class PlayerMovement : MonoBehaviour
 
     private void UpdateJetFuelRegen()
     {
-        // Pause regeneration while actively firing the midair jet boost inside an SOI
-        if (!IsInOuterSpace && !IsGrounded && ReadSpaceHeld() && ReadShiftHeld() && JetFuel > 0f)
+        // Pause regeneration only while actively firing the jet boost
+        if (IsJetBoosting)
             return;
 
         float regenRate = IsGrounded ? JetFuelGroundRegenRate : JetFuelAirRegenRate;
@@ -204,8 +207,16 @@ public class PlayerMovement : MonoBehaviour
         bool ctrlHeld = ReadCtrlHeld();
         bool spaceHeld = ReadSpaceHeld();
 
+        // Lock out jet boost when empty; only re-arm once Space has been physically released
+        if (JetFuel <= 0f)
+            jetBoostDepleted = true;
+        else if (!spaceHeld)
+            jetBoostDepleted = false;
+
         if (IsGrounded)
         {
+            IsJetBoosting = false;
+
             Vector3 desiredDir = (transform.right * moveXZ.x) + (transform.forward * moveXZ.y);
             Vector3 slopeDir = Vector3.ProjectOnPlane(desiredDir, groundNormal).normalized * desiredDir.magnitude;
             Vector3 targetVel = slopeDir * WalkSpeed;
@@ -242,10 +253,18 @@ public class PlayerMovement : MonoBehaviour
                 PermanentFuel = Mathf.Max(0f, PermanentFuel - (PermanentFuelBurnRate * inputMag * Time.fixedDeltaTime));
             }
 
-            if (!IsInOuterSpace && spaceHeld && shiftHeld && JetFuel > 0f)
+            IsJetBoosting = !IsInOuterSpace && !jetBoostDepleted && spaceHeld && shiftHeld && JetFuel > 0f;
+            if (IsJetBoosting)
             {
                 rb.AddForce(transform.up * JetBoostAccel, ForceMode.Acceleration);
                 JetFuel = Mathf.Max(0f, JetFuel - (JetFuelBurnRate * Time.fixedDeltaTime));
+
+                if (JetFuel <= 0f)
+                {
+                    JetFuel = 0f;
+                    jetBoostDepleted = true;
+                    IsJetBoosting = false;
+                }
             }
         }
     }
